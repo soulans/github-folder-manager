@@ -80,12 +80,17 @@
           bytes: bytes
         };
       }
-      return fetch(url, { method: method, headers: headers, body: body });
+      return fetch(url, { method: method, headers: headers, body: body, cache: 'no-store' });
     }
 
     async request(path, options) {
       options = options || {};
+      var method = options.method || 'GET';
       var url = /^https?:\/\//i.test(path) ? path : this.apiBase + path;
+      // GitHub API 对 GET 响应带 Cache-Control（ref 60 秒、tree 24 小时）与 ETag，
+      // 浏览器 / 中间代理会直接复用缓存，导致「刷新」读到旧 commit 而看不到外部新提交。
+      // GET 一律加时间戳并禁用缓存，保证每次都拿到分支的最新 SHA。
+      if (method === 'GET') url += (url.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now();
       var headers = {
         'Accept': 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28'
@@ -94,7 +99,7 @@
       if (options.body !== undefined) headers['Content-Type'] = 'application/json';
       var res;
       try {
-        res = await this.rawFetch(url, headers, options.method || 'GET',
+        res = await this.rawFetch(url, headers, method,
           options.body !== undefined ? JSON.stringify(options.body) : undefined);
       } catch (e) {
         throw new Error('无法连接到 GitHub，请检查网络或 API 地址设置。' + (e.message ? '（' + e.message + '）' : ''));

@@ -1565,7 +1565,12 @@
       $('cfgToken').type = show ? 'text' : 'password';
       $('btnToggleToken').textContent = show ? '隐藏' : '显示';
     });
-    $('btnRefresh').addEventListener('click', function () { refreshTree().then(function () { Utils.toast('文件树已刷新', 'ok'); }).catch(function () {}); });
+    $('btnRefresh').addEventListener('click', function () {
+      refreshTree().then(function () {
+        var sha = state.tree && state.tree.commitSha;
+        Utils.toast('文件树已刷新' + (sha ? ' · 最新提交 ' + sha.slice(0, 7) : ''), 'ok');
+      }).catch(function () {});
+    });
     $('btnCollapseAll').addEventListener('click', function () { state.expanded.clear(); saveJSON(K_EXP, []); renderTree(); });
     $('btnNewFile').addEventListener('click', function () {
       if (state.mode === 'manage') stageNewText(); else doNew('file');
